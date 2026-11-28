@@ -60,6 +60,8 @@ All tables: `uuid` primary keys, `created_at timestamptz default now()`, RLS ena
 
 **The live database has drifted from `supabase/migrations/0001_init.sql`.** As checked on 2026-11-25, production has an `organizations` / `organization_members` layer with `venues.organization_id`, RLS policies written with helper functions (`is_venue_member`, `is_venue_manager`, `is_org_member_for_venue`), `venue_members` keyed by `(user_id, venue_id)` with no `id` column, and the role `manager` where the migration says `owner`. None of that is in this repo's migrations, so the repo cannot recreate production. Check the live schema before relying on `0001`, write new migrations so they are safe on both shapes, and only touch the tables listed here: the Supabase project also holds other apps' tables.
 
+Migration `0005` replaces 0001's `venue_members` policies, which referenced `venue_members` from inside its own policy (Postgres rejects that as infinite recursion, so a fresh database could not serve the Staff App or Admin Portal). It only acts where those recursive policies exist, so it does nothing on the live database.
+
 **RLS rules:** Staff App and Admin Portal reads/writes are allowed only where a `venue_members` row links the authenticated user to that `venue_id`. The Customer App has no authenticated access; all Customer App reads (menu) and writes (order) go through server route handlers using the service role, which validate the `qrToken` first.
 
 ---
