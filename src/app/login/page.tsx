@@ -4,11 +4,12 @@ import { useState, useTransition, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser';
+import { safeReturnPath } from '@/lib/safe-path';
 
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const returnTo = searchParams.get('returnTo') ?? '/staff';
+  const returnTo = safeReturnPath(searchParams.get('returnTo'));
   const errorParam = searchParams.get('error');
 
   const [email, setEmail] = useState('');
