@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { createServiceRoleClient } from '@/lib/supabase/service-role';
 import { isOrderStatus, isSettlement } from '@/lib/orders';
 import OrderStatusTracker from '@/components/OrderStatusTracker';
@@ -37,6 +38,11 @@ interface OrderResult {
 
 export default async function OrderStatusPage({ params }: PageProps) {
   const { venueSlug, qrToken, orderId } = await params;
+
+  // A mangled link is "not found", not a database error with a Try again that can never work.
+  if (!z.string().uuid().safeParse(orderId).success) {
+    return <Notice title="Order not found">Please ask a member of staff.</Notice>;
+  }
 
   // Initialize service role client (server-side context)
   const supabase = createServiceRoleClient();

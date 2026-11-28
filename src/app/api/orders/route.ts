@@ -2,6 +2,11 @@ import { z } from 'zod';
 import { createServiceRoleClient } from '@/lib/supabase/service-role';
 import { isWithinDaypart } from '@/lib/time';
 
+/** Far more lines than any real order; stops one request from flooding the board or overflowing the total. */
+const MAX_ORDER_LINES = 100;
+/** Largest amount the orders.total_minor (int4) column can hold. */
+const MAX_TOTAL_MINOR = 2_147_483_647;
+
 // 1. Define strict Zod validation schema for order requests
 const orderRequestSchema = z.object({
   qrToken: z.string().min(1),
@@ -12,7 +17,7 @@ const orderRequestSchema = z.object({
       menuItemId: z.string().uuid(),
       qty: z.number().int().min(1).max(50),
     })
-  ).min(1, 'At least one item must be ordered'),
+  ).min(1, 'At least one item must be ordered').max(MAX_ORDER_LINES),
 });
 
 export async function POST(request: Request) {
@@ -161,6 +166,13 @@ export async function POST(request: Request) {
       const dbItem = dbItemsMap.get(cartItem.menuItemId)!;
       calculatedTotalMinor += dbItem.price_minor * cartItem.qty;
     });
+
+    if (calculatedTotalMinor > MAX_TOTAL_MINOR) {
+      return Response.json(
+        { error: { code: 'ORDER_TOO_LARGE', message: 'This order is too large. Please ask a member of staff.' } },
+        { status: 400 }
+      );
+    }
 
     // G. Create order inside database (this fires DB triggers which write order_events row automatically)
     const { data: order, error: orderInsertError } = await supabase

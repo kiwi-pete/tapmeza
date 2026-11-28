@@ -1,4 +1,7 @@
+import { z } from 'zod';
 import { createServiceRoleClient } from '@/lib/supabase/service-role';
+
+const orderIdSchema = z.string().uuid();
 
 interface RouteProps {
   params: Promise<{
@@ -19,6 +22,14 @@ interface RouteProps {
  */
 export async function GET(_request: Request, { params }: RouteProps) {
   const { id } = await params;
+
+  // A malformed id is an unknown order, not a database failure (which the tracker would retry forever).
+  if (!orderIdSchema.safeParse(id).success) {
+    return Response.json(
+      { error: { code: 'ORDER_NOT_FOUND', message: 'Order not found.' } },
+      { status: 404 }
+    );
+  }
 
   // Initialize service role client (server-side only)
   const supabase = createServiceRoleClient();
