@@ -82,6 +82,9 @@ const TAP_GUARD_MS = 400;
  */
 const SAFETY_RESYNC_MS = 15000;
 const SOUND_KEY = 'tapmeza.staff.sound';
+/** How long to wait for a brand-new order's items to be saved before showing its ticket anyway. */
+const ITEMS_RETRIES = 5;
+const ITEMS_RETRY_MS = 500;
 
 function oldestFirst(orders: Order[]): Order[] {
   return [...orders].sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -250,7 +253,13 @@ export default function StaffDashboard({ venue, canManage }: StaffDashboardProps
         setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status } : o)));
         return;
       }
-      const order = await fetchOrder(orderId);
+      // The order row is saved a moment before its items, so a brand-new order can arrive empty.
+      // Re-read it briefly rather than show a ticket with nothing on it until the next resync.
+      let order = await fetchOrder(orderId);
+      for (let attempt = 0; active && order && order.order_items.length === 0 && attempt < ITEMS_RETRIES; attempt++) {
+        await new Promise((resolve) => window.setTimeout(resolve, ITEMS_RETRY_MS));
+        order = await fetchOrder(orderId);
+      }
       if (!active || !order || !isActiveStatus(order.status) || busyRef.current.has(orderId)) return;
       setOrders((prev) => oldestFirst([...prev.filter((o) => o.id !== order.id), order]));
       if (order.status === 'received' && !knownIdsRef.current.has(order.id)) playChime();
