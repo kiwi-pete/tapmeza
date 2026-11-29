@@ -1,6 +1,7 @@
 import { createServiceRoleClient } from '@/lib/supabase/service-role';
 
-const DEMO_VENUE_ID = 'a3b93478-f7b5-4b08-9df2-aef7318db402';
+/** Sunset Lounge Zanzibar: the showcase venue that supabase/migrations/0006_demo_venue.sql builds and resets. */
+const DEMO_VENUE_ID = 'a80e8634-c1fe-4e33-a09f-eb94a37a62e4';
 
 export async function POST() {
   try {
@@ -43,7 +44,12 @@ export async function POST() {
       return Response.json({ error: 'Failed to bind venue membership' }, { status: 500 });
     }
 
-    // 4. Return the generated credentials so the client can log in immediately
+    // 4. Put the showcase menu back, in case an earlier visitor edited it. A failure here
+    // still lets the visitor in: they see the menu as it is, and the nightly reset repairs it.
+    const { error: restoreError } = await serviceRoleSupabase.rpc('demo_restore_menu');
+    if (restoreError) console.error('Error restoring demo menu:', restoreError);
+
+    // 5. Return the generated credentials so the client can log in immediately
     return Response.json({
       success: true,
       email: sandboxEmail,
