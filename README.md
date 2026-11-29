@@ -65,9 +65,9 @@ To get a local development server running with the full database stack, follow t
    ```
    http://localhost:3000/o/{slug}/{qr_token}
    ```
-   For example, using the default seeded venue:
+   For example (the seed gives each location a random token, so use the one the query returns):
    ```
-   http://localhost:3000/o/tapmeza-beach-club/670df055-6b5f-4d37-8efd-bb7f385c2c58
+   http://localhost:3000/o/tapmeza-beach-club/{qr_token}
    ```
 3. Verify that the page displays the correct venue slug and location QR token.
 
@@ -92,7 +92,7 @@ Since Tapmeza is a mobile-first QR ordering application, it is highly recommende
 4. **Scan and Order**:
    - Ensure your smartphone is connected to the same Wi-Fi network.
    - Navigate to the scannable URL on your phone browser:
-     `http://<YOUR_LAN_IP>:3000/o/tapmeza-beach-club/670df055-6b5f-4d37-8efd-bb7f385c2c58`
+     `http://<YOUR_LAN_IP>:3000/o/tapmeza-beach-club/{qr_token}`
    - Complete the full cart checkouts and order progress polling on your actual device.
 
 ---
