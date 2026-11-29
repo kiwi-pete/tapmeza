@@ -121,6 +121,17 @@ Migration `0005` replaces 0001's `venue_members` policies, which referenced `ven
 - **Model.** `claude-opus-5-5`, streamed, effort `medium`, server-side refusal fallbacks on. Constants are at the top of `extract.ts`.
 - **Limits.** Up to 10 files and about 4 MB per import; a PDF larger than that has to be photographed instead. The route's `maxDuration` is 300 seconds, which needs Vercel's Fluid compute (the default on new projects).
 
+- **Order history** (`/admin/orders`). The last 7 days of orders, newest first, grouped by the venue's local day with a count and takings (cancelled orders excluded from takings). The Staff App only shows active tickets, so this is where past orders live.
+
+---
+
+## Showcase demo venue
+
+- **Sunset Lounge Zanzibar** (`a80e8634-c1fe-4e33-a09f-eb94a37a62e4`) is the venue shown to prospects. "Try the demo venue" (`/api/auth/demo-register`) makes each visitor a manager of it.
+- **Built by `supabase/migrations/0006_demo_venue.sql`** on the live project: 2 zones, 14 locations, 7 categories, 33 items with photos, about 2 weeks of realistic orders. Functions (security definer, service role only): `demo_restore_menu()` (venue, zones, locations, menu back to the showcase state; keeps existing QR tokens), `demo_regenerate_orders()`, `demo_reset()` (both), `demo_tick()` (moves the seeded live tickets along and adds a new one so the Staff App always has 2–3 tickets).
+- **Self-healing.** Each demo sign-in calls `demo_restore_menu()`; pg_cron runs `tapmeza-demo-reset` nightly at 03:30 EAT and `tapmeza-demo-tick` every 3 minutes. Visitors can edit freely.
+- **Photos** are 400×400 JPEGs in the public Storage bucket `tapmeza-menu` under `demo/<key>.jpg`. To change the menu, edit the item list in `demo_restore_menu()` and re-apply it.
+
 ---
 
 ## UI conventions
